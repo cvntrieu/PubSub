@@ -1,8 +1,3 @@
-"""Dọn dẹp để làm lại thí nghiệm từ đầu: xóa các queue của bài và thư mục data/.
-
-  python don_dep.py            # xóa queue + dữ liệu đã lưu
-  python don_dep.py --giu-data # chỉ xóa queue
-"""
 
 import argparse
 import shutil

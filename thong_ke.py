@@ -1,10 +1,3 @@
-"""(Câu 4) Chương trình THỐNG KÊ SĨ SỐ từng môn – subscriber thêm vào SAU.
-
-Chỉ cần tạo queue riêng 'thong-ke' và bind vào exchange 'dang-ky'.
-Không sửa một dòng nào trong dang_ky.py.
-
-  python thong_ke.py
-"""
 
 from common import load_state, mo_ta, reset_state, run_subscriber, save_state, subscriber_args
 
@@ -18,7 +11,7 @@ def main():
         reset_state(STATE_FILE)
 
     state = load_state(STATE_FILE, {"si_so": {}, "da_xu_ly": []})
-    si_so = state["si_so"]  # ma_mon -> danh sách mã SV
+    si_so = state["si_so"]  # ma_mon, danh sách mã SV
     da_xu_ly = set(state["da_xu_ly"])
 
     def handle(msg):

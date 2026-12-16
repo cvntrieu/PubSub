@@ -1,7 +1,3 @@
-"""Chương trình THỜI KHÓA BIỂU (subscriber): thêm môn, in danh sách môn của SV.
-
-  python thoi_khoa_bieu.py                # queue riêng 'thoi-khoa-bieu' (durable)
-"""
 
 from common import load_state, mo_ta, reset_state, run_subscriber, save_state, subscriber_args
 

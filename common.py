@@ -1,5 +1,3 @@
-"""Phần dùng chung cho cả 4 chương trình: kết nối RabbitMQ, khai báo exchange,
-khung chạy một subscriber, và lưu trạng thái ra file JSON."""
 
 import argparse
 import json
@@ -8,7 +6,7 @@ import sys
 
 import pika
 
-# In được tiếng Việt trên console Windows
+# In tiếng Việt trên console Windows
 for stream in (sys.stdout, sys.stderr):
     try:
         stream.reconfigure(encoding="utf-8")
@@ -20,7 +18,7 @@ RABBIT_PORT = int(os.environ.get("RABBIT_PORT", "5672"))
 RABBIT_USER = os.environ.get("RABBIT_USER", "guest")
 RABBIT_PASS = os.environ.get("RABBIT_PASS", "guest")
 
-# Kênh vào của publisher: exchange kiểu fanout (chép message vào MỌI queue đang gắn)
+# Kênh vào của publisher, exchange kiểu fanout (chép message vào MỌI queue đang gắn)
 EXCHANGE = "dang-ky"
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -46,8 +44,7 @@ def connect():
     return connection, channel
 
 
-# ---------- Lưu trạng thái ra file (để tắt/bật chương trình vẫn còn dữ liệu) ----------
-
+# Lưu trạng thái ra file để tắt/bật chương trình vẫn còn dữ liệu
 def load_state(filename, default):
     path = os.path.join(DATA_DIR, filename)
     if not os.path.exists(path):
@@ -71,8 +68,7 @@ def reset_state(filename):
         os.remove(path)
 
 
-# ---------- Khung chung cho một subscriber ----------
-
+# Khung chung cho 1 subscriber
 def subscriber_args(description, default_queue):
     p = argparse.ArgumentParser(description=description)
     p.add_argument(
@@ -109,12 +105,12 @@ def run_subscriber(name, args, handle):
         # Lúc chương trình tắt không có queue nào gắn vào exchange => message bị bỏ.
         result = channel.queue_declare(queue="", exclusive=True, auto_delete=True)
         queue = result.method.queue
-        kieu = "TẠM (exclusive, auto-delete) – tắt là mất"
+        kieu = "exclusive / auto-delete"
     else:
         # Queue durable có tên cố định: vẫn còn và vẫn gom message khi chương trình tắt.
         queue = args.queue
         channel.queue_declare(queue=queue, durable=True)
-        kieu = "durable – tắt vẫn giữ message"
+        kieu = "durable"
 
     # Binding: từ giờ exchange sẽ chép mỗi message vào queue này
     channel.queue_bind(queue=queue, exchange=EXCHANGE)

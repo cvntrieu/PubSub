@@ -1,10 +1,4 @@
-"""Chương trình ĐĂNG KÝ (publisher).
-
-Gửi thông báo "SV đã đăng ký môn" lên exchange fanout 'dang-ky'.
-Không biết và không gọi trực tiếp Email / Học phí / Thời khóa biểu.
-Mỗi thông báo đã gửi được lưu lại (data/dang_ky_lich_su.json) để có thể gửi lại.
-
-Cách dùng:
+"""
   python dang_ky.py gui SV001 INT3105 3        # đăng ký 1 môn
   python dang_ky.py gui-mau SV001 --so-mon 5   # đăng ký nhanh 5 môn mẫu
   python dang_ky.py ds                         # xem các thông báo đã gửi
@@ -25,7 +19,7 @@ from common import EXCHANGE, connect, load_state, mo_ta, save_state
 HISTORY_FILE = "dang_ky_lich_su.json"
 
 MON_MAU = [
-    ("INT3105", 3),  # Kiến trúc phần mềm
+    ("INT3105", 3),  
     ("INT2208", 3),
     ("INT3306", 3),
     ("INT2211", 4),

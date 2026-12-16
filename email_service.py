@@ -1,8 +1,3 @@
-"""Chương trình EMAIL (subscriber): in "Đã gửi email cho SV ...".
-
-  python email_service.py                 # queue riêng 'email' (durable)
-  python email_service.py --queue chung   # câu 2: dùng chung queue với chương trình khác
-"""
 
 from common import load_state, mo_ta, reset_state, run_subscriber, save_state, subscriber_args
 

@@ -1,11 +1,3 @@
-"""Chương trình HỌC PHÍ (subscriber): cộng số tín chỉ × đơn giá, in tổng tiền.
-
-  python hoc_phi.py                       # queue riêng 'hoc-phi' (durable), có chống trùng
-  python hoc_phi.py --don-gia 600000      # đổi đơn giá mỗi tín chỉ
-  python hoc_phi.py --temp                # câu 3, cách SAI: queue tạm => tắt là mất thông báo
-  python hoc_phi.py --no-dedup            # câu 5, cách SAI: nhận trùng là cộng 2 lần
-  python hoc_phi.py --reset               # xóa tổng tiền đã lưu
-"""
 
 from common import load_state, mo_ta, reset_state, run_subscriber, save_state, subscriber_args
 
@@ -24,7 +16,7 @@ def main():
     if args.reset:
         reset_state(STATE_FILE)
 
-    # Trạng thái lưu ra file: tổng tiền từng SV + các mã thông báo đã xử lý
+    # Trạng thái lưu ra file = tổng tiền từng SV + các mã thông báo đã xử lý
     state = load_state(STATE_FILE, {"tong_tien": {}, "da_xu_ly": []})
     tong_tien = state["tong_tien"]
     da_xu_ly = set(state["da_xu_ly"])
