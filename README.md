@@ -1,22 +1,32 @@
 # Readme
 
++ Họ tên: Cao Vũ Nhật Triều 
++ Msv 23021740
++ Lớp: Lớp: 2627I_INT3105_5 (Ca 3)
++ Bài tập Thực hành Tuần 14
+<br>
+
 ## 1. Đăng ký 1 môn: Email, Học phí, Thời khóa biểu có đều nhận được thông báo không?
 
 ![alt text](image.png)
 
--> Cả 3 terminal đều nhận được thông báo. Code đăng ký chỉ gửi 1 lần lên exchange kiểu fanout. Exchange fanout chép message vào mọi queue đang gắn với nó. Mỗi chương trình có 1 queue riêng gắn vào exchange đó (default_queue="email", "hoc-phi", "thoi-khoa-bieu"), nên mỗi bên nhận được 1 bản. Code đằng ký không gọi trực tiếp 3 chương trình Email, Học phí hay Thời khoá biểu.
+-> Cả 3 terminal đều nhận được thông báo. Code đăng ký chỉ gửi 1 lần lên exchange kiểu fanout. Exchange fanout chép message vào mọi queue đang gắn với nó. Mỗi chương trình có 1 queue riêng gắn vào exchange đó (default_queue="email", "hoc-phi", "thoi-khoa-bieu"), nên mỗi bên nhận được 1 bản (code đằng ký không gọi trực tiếp 3 chương trình Email, Học phí hay Thời khoá biểu).
 
 ```python
 # common.py
-channel.queue_declare(queue=queue, durable=True) 
-channel.queue_bind(queue=queue, exchange=EXCHANGE)
-basic_consume(queue=queue, ..., auto_ack=False)
+    EXCHANGE = "dang-ky"
+    channel.exchange_declare(exchange=EXCHANGE, exchange_type="fanout", durable=True)
+    # Mỗi queue được gắn vào exchange, broker chép message cho từng chương trình
+    channel.queue_declare(queue=queue, durable=True) 
+    channel.queue_bind(queue=queue, exchange=EXCHANGE)
+    # Mỗi chương trình tự nhận và xử lý bản của mình
+    basic_consume(queue=queue, on_message_callback=on_message, auto_ack=False)
 ```
 
 
 ## 2. Nếu cả 3 chương trình cùng đọc một hàng đợi thì chuyện gì xảy ra?
 
-+ Thực nghiệm: 3 chương trình nhận đều dùng cùng một queue tên 'chung'. Đăng ký 6 môn.
++ Thực nghiệm: 3 chương trình nhận đều dùng cùng một queue tên 'chung'. Đăng ký 6 môn (trên terminal góc dưới bên phải).
 
 ![alt text](image-1.png)
 
@@ -25,12 +35,13 @@ basic_consume(queue=queue, ..., auto_ack=False)
 
 ```python
 # common.py
-channel.queue_bind(queue=queue, exchange=EXCHANGE)   # chung 1 queue, chỉ 1 binding
+    channel.queue_bind(queue=queue, exchange=EXCHANGE)   # chung 1 queue, chỉ 1 binding
 
-channel.basic_qos(prefetch_count=1)  # prefetch_count=1
-channel.basic_consume(queue=queue, on_message_callback=on_message, auto_ack=False)
+    # 3 consumer cùng đọc một queue, mỗi lần nhận 1 message, RabbitMQ phát lần lượt cho từng consumer.
+    channel.basic_qos(prefetch_count=1)  # prefetch_count=1
+    channel.basic_consume(queue=queue, on_message_callback=on_message, auto_ack=False)
 
-ch.basic_ack(delivery_tag=method.delivery_tag) # ack xong xoá
+    ch.basic_ack(delivery_tag=method.delivery_tag) # ack xong xoá message
 ```
 
 
@@ -53,7 +64,7 @@ Code hiện tại đã chia 2 trường hợp: Code tạm sai (dùng lệnh pyth
 - Queue durable có tên cố định: Queue hoc-phi không bị xóa khi Học phí tắt, và vẫn gắn với exchange. Trong lúc Học phí tắt, exchange vẫn chép thông báo vào đó. Thông báo nằm chờ trong queue. Bật lại thì chương trình mở đúng queue cũ (cùng tên hoc-phi) và nhận hết.
 
 ```python
-# common.py, 109-116
+# common.py
     queue = args.queue                                   # luôn là 'hoc-phi'
     channel.queue_declare(queue=queue, durable=True)     # durable, không auto-delete
     channel.queue_bind(queue=queue, exchange=EXCHANGE)
@@ -62,7 +73,7 @@ Code hiện tại đã chia 2 trường hợp: Code tạm sai (dùng lệnh pyth
 - Message persistent: Message được ghi xuống đĩa. Nếu RabbitMQ bị khởi động lại trong lúc Học phí tắt, 5 message vẫn còn.
 
 ```python
-# dang_ky.py, 34-40
+# dang_ky.py
 channel.basic_publish(
     exchange=EXCHANGE,
     ...
@@ -80,21 +91,36 @@ channel.basic_consume(queue=queue, on_message_callback=on_message, auto_ack=Fals
     ch.basic_ack(delivery_tag=method.delivery_tag)   # xong rồi mới ack
 ```
 
-+ Kết quả chạy lại với code sửa, lệnh dùng code sửa python hoc_phi.py:
++ Kết quả chạy lại với code sửa, lệnh dùng code sửa python hoc_phi.py, học phí đã tính đủ cả 5 môn đăng ký:
 
 ![alt text](image-3.png)
 
 
 ## 4. Muốn thêm chương trình Thống kê sĩ số từng môn, có phải sửa chương trình Đăng ký không?
 
-+ Không cần sửa chương trình Đăng ký (thêm subscriber không phải sửa publisher). Thống kê chỉ cần tạo queue riêng (thong-ke) và gắn vào exchange dang-ky. 
++ Không cần sửa chương trình Đăng ký (thêm subscriber không phải sửa publisher). 
 - Đăng ký không biết ai nhận. Nó chỉ gửi vào exchange, trong code (exchange=EXCHANGE, routing_key="") không có tên queue hay chương trình nào. 
-- (thong_ke.py) chỉ cần tạo queue riêng thong-ke và bind vào exchange dang-ky. Từ đó broker tự chép mỗi thông báo thêm một bản cho Thống kê, Thống kê tự đăng ký nhận bằng queue riêng. Thống kê dùng ma_mon và ma_sv trong thông báo để đếm sĩ số.
+- Thống kê (thong_ke.py) chỉ cần tạo queue riêng thong-ke và bind vào exchange dang-ky. Từ đó broker tự chép mỗi thông báo thêm một bản cho Thống kê, Thống kê tự đăng ký nhận bằng queue riêng. Thống kê chỉ dùng các trường có sẵn ma_mon và ma_sv trong thông báo để đếm sĩ số:
 
-+ Sử dụng file thong_ke.py đang có. Chạy các lệnh như trong ảnh, terminal VSCode chạy thêm python dang_ky.py gui SV007 INT3105 3  và python dang_ky.py gui SV007 INT2208 3 sau khi python thong_ke.py ở cửa sổ góc dưới bên phải.
+```python
+# thong_ke.py
+args = subscriber_args(..., default_queue="thong-ke").parse_args()
+...
+run_subscriber(NAME, args, handle)
+...
+ds = si_so.setdefault(msg["ma_mon"], [])
+    if msg["ma_sv"] not in ds:
+        ds.append(msg["ma_sv"])
+
+# common.py
+channel.queue_declare(queue=queue, durable=True)     # tạo queue "thong-ke"
+channel.queue_bind(queue=queue, exchange=EXCHANGE)   # gắn vào "dang-ky"
+```
+
++ Sử dụng file thong_ke.py đang có. Chạy các lệnh như trong ảnh, terminal VSCode chạy thêm python dang_ky.py gui SV007 INT3105 3  và python dang_ky.py gui SV007 INT2208 3 sau khi python thong_ke.py, kết quả xuất ở cửa sổ terminal góc dưới bên phải trong ảnh:
 
 ![alt text](image-5.png)
-
+<br> 
 ![alt text](image-4.png)
 
 
@@ -105,10 +131,9 @@ channel.basic_consume(queue=queue, on_message_callback=on_message, auto_ack=Fals
 => Thông báo gửi 2 lần (Thử lệnh python hoc_phi.py --no-dedup) thì học phí bị cộng 2 lần, nếu Học phí không chống trùng. Nguyên nhân do RabbitMQ chỉ đảm bảo giao ít nhất 1 lần (publisher gửi lại, hoặc subscriber chết trước khi ack thì message được giao lại), còn phép + tiền không idempotent (đặc tính yêu cầu thực hiện lặp lại nhiều lần vẫn phải cho ra kết quả giống hệt như lần đầu tiên).
 
 ```python
-# hoc_phi.py
-if not args.no_dedup and msg["id"] in da_xu_ly:
-    tien = msg["so_tin_chi"] * args.don_gia
-    tong_tien[msg["ma_sv"]] = tong_tien.get(msg["ma_sv"], 0) + tien
+# hoc_phi.py (args trong cmd có --no-dedup)
+    tien = msg["so_tin_chi"] * args.don_gia 
+    tong_tien[msg["ma_sv"]] = tong_tien.get(msg["ma_sv"], 0) + tien  # ko idempotent
 ```
 <br>
 
